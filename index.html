@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ワッツ◎さーくる 楽曲ソート</title>
+
+<style>
+body {
+font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+text-align: center;
+background: linear-gradient(to bottom, #ffffff, #f0f0f0);
+color: #333333;
+margin: 0;
+padding: 20px;
+min-height: 100vh;
+box-sizing: border-box;
+display: flex;
+flex-direction: column;
+align-items: center;
+}
+
+h1 {
+color: #000000;
+margin: 10px 0;
+font-size: 2.4em;
+font-weight: 700;
+}
+
+.subtitle {
+font-size: 1.2em;
+margin-bottom: 20px;
+color: #666666;
+}
+
+/* 進捗エリア */
+.progress-container {
+width: 90%;
+max-width: 500px;
+margin: 20px auto;
+}
+
+.progress-text {
+font-size: 1.8em;
+font-weight: 900;
+color: #000000;
+margin-bottom: 10px;
+}
+
+.progress-bar-bg {
+width: 100%;
+height: 30px;
+background: #e0e0e0;
+border-radius: 15px;
+overflow: hidden;
+border: 3px solid #aaaaaa;
+}
+
+.progress-bar-fill {
+height: 100%;
+width: 0%;
+background: linear-gradient(to right, #88ccff, #0088ff);
+transition: width 0.4s ease;
+}
+
+.remaining-text {
+font-size: 1.2em;
+color: #555555;
+margin-top: 8px;
+}
+
+#tournament {
+width: 100%;
+max-width: 500px;
+flex: 1;
+display: flex;
+flex-direction: column;
+justify-content: center;
+}
+
+.vs-container {
+display: flex;
+flex-direction: column;
+align-items: center;
+gap: 20px;
+margin: 20px 0;
+}
+
+.card {
+width: 90%;
+max-width: 400px;
+padding: 30px 15px;
+background: #ffffff;
+border-radius: 25px;
+border: 3px solid #cccccc;
+cursor: pointer;
+}
+
+.card .title {
+font-size: 1.8em;
+font-weight: 900;
+color: #000000;
+}
+
+.vs {
+font-size: 3.5em;
+font-weight: 900;
+color: #000000;
+}
+
+.buttons {
+width: 90%;
+max-width: 400px;
+display: flex;
+flex-direction: column;
+gap: 12px;
+margin: 30px auto 0;
+}
+
+.draw-button, .undo-button {
+padding: 14px;
+font-size: 1.2em;
+font-weight: 700;
+border-radius: 15px;
+cursor: pointer;
+border: none;
+}
+
+.draw-button {
+background: #e0e0e0;
+color: #000000;
+border: 2px solid #555555;
+}
+
+.draw-button:active {
+background: #cccccc;
+}
+
+.undo-button {
+background: #f5f5f5;
+color: #444444;
+border: 2px solid #888888;
+}
+
+.undo-button:active:not(:disabled) {
+background: #e0e0e0;
+}
+
+.undo-button:disabled {
+background: #f8f8f8;
+color: #aaaaaa;
+border-color: #cccccc;
+cursor: not-allowed;
+}
+
+.result {
+width: 100%;
+max-width: 800px;
+margin: 40px auto;
+}
+
+.result h2 {
+font-size: 1.8em;
+color: #000000;
+}
+
+.result ol {
+text-align: left;
+background: #ffffff;
+padding: 20px 30px;
+border-radius: 20px;
+border: 2px solid #cccccc;
+counter-reset: ranking;
+}
+
+.result li {
+font-size: 1.3em;
+padding: 10px 0;
+color: #333333;
+}
+
+.result li::before {
+content: counter(ranking) "位 ";
+counter-increment: ranking;
+color: #000000;
+font-weight: 900;
+}
+
+.restart {
+padding: 14px 30px;
+font-size: 1.2em;
+background: #e0e0e0;
+color: #000000;
+border: none;
+border-radius: 15px;
+cursor: pointer;
+margin-top: 25px;
+width: 90%;
+max-width: 400px;
+}
+
+.restart:active {
+background: #cccccc;
+}
+
+@media (max-width: 768px) {
+h1 { font-size: 1.8em; }
+.subtitle { font-size: 1.0em; }
+.progress-text { font-size: 1.5em; }
+.card .title { font-size: 1.5em; }
+.vs { font-size: 3em; }
+.progress-container { max-width: 400px; }
+}
+</style>
+</head>
+<body>
+
+<h1>ワッツ◎さーくる<br>楽曲ソート</h1>
+<div class="subtitle">好きな方をタップ！</div>
+
+<div id="tournament">
+<div class="progress-container">
+<div class="progress-text" id="progress">進捗 0%</div>
+<div class="progress-bar-bg">
+<div class="progress-bar-fill" id="progressFill"></div>
+</div>
+<div class="remaining-text" id="remaining">あと 257 問</div>
+</div>
+
+<div class="vs-container">
+<div class="card" id="left" onclick="choose('left')">
+<div class="title"></div>
+</div>
+<div class="vs">VS</div>
+<div class="card" id="right" onclick="choose('right')">
+<div class="title"></div>
+</div>
+</div>
+
+<div class="buttons">
+<button class="draw-button" onclick="draw()">引き分け</button>
+<button class="undo-button" id="undo" onclick="undo()" disabled>← 1つ前に戻る</button>
+</div>
+</div>
+
+<div id="result" class="result" style="display:none;">
+<h2>✨ランキング完成✨</h2>
+<ol id="ranking"></ol>
+<button class="restart" onclick="startTournament()">もう一度</button>
+</div>
+
+<script>
+const songs = [
+"チャンス到来！ギガ盛スペクタクル",
+"初恋結",
+"臆病リボルター！",
+"Summer Day Trip",
+"薄明のポラリス",
+"ミラクルサイリュウム",
+"ユメ、ときどき君。",
+"夏コイ花ビ",
+"JU・GE・MU",
+"ステップシーケンサー",
+"スノービロード",
+"ミライリライト",
+"One way story",
+"星空の彼方まで",
+"ゲンダイクライマー",
+"MAX！ハレルヤミュージック",
+"イナズマトレイン",
+"僕らの未来予想図",
+"始まりはいつだって\"ド\"",
+"回るよ！クルクル◎どーなっつ",
+"真紅のマーガレット〜21枚目の\"スキ\"〜",
+"青の日々~spring time of life~",
+"まだまだまだ、最前線",
+"終わりはいつだって初めの一歩",
+"サマサマ☆サマトピア",
+"真っ白なコンパス",
+"なんでもない青空"
+];
+
+let currentLists = [];
+let pendingByes = [];
+let battles = [];
+let history = [];
+let totalComparisons = 0;
+let completedComparisons = 0;
+
+function startTournament() {
+currentLists = songs.map(title => [title]);
+pendingByes = [];
+battles = [];
+history = [];
+totalComparisons = calculateTotalComparisons(songs.length);
+completedComparisons = 0;
+
+startNewRound();
+document.getElementById('tournament').style.display = 'block';
+document.getElementById('result').style.display = 'none';
+document.getElementById('undo').disabled = true;
+updateProgress();
+showNextBattle();
+}
+
+function calculateTotalComparisons(n) {
+if (n <= 1) return 0;
+return n - 1 + calculateTotalComparisons(Math.ceil(n / 2)) + calculateTotalComparisons(Math.floor(n / 2));
+}
+
+function startNewRound() {
+const allLists = [...currentLists, ...pendingByes];
+pendingByes = [];
+battles = [];
+
+for (let i = 0; i < allLists.length; i += 2) {
+if (i + 1 < allLists.length) {
+battles.push({left: allLists[i], right: allLists[i + 1]});
+} else {
+pendingByes.push(allLists[i]);
+}
+}
+
+currentLists = [];
+}
+
+function showNextBattle() {
+if (battles.length === 0) {
+currentLists = pendingByes;
+pendingByes = [];
+
+if (currentLists.length === 1) {
+showResult(currentLists[0]);
+return;
+}
+
+startNewRound();
+}
+
+const battle = battles[0];
+document.querySelector('#left .title').textContent = battle.left[0];
+document.querySelector('#right .title').textContent = battle.right[0];
+}
+
+function recordHistory() {
+history.push({
+currentLists: currentLists.map(l => [...l]),
+pendingByes: pendingByes.map(l => [...l]),
+battles: battles.map(b => ({left: [...b.left], right: [...b.right]})),
+completed: completedComparisons
+});
+document.getElementById('undo').disabled = false;
+}
+
+function resolveBattle(winner, loser) {
+const merged = [...winner, ...loser];
+currentLists.push(merged);
+battles.shift();
+completedComparisons++;
+updateProgress();
+}
+
+function choose(side) {
+recordHistory();
+const battle = battles[0];
+const winner = side === 'left' ? battle.left : battle.right;
+const loser = side === 'left' ? battle.right : battle.left;
+resolveBattle(winner, loser);
+showNextBattle();
+}
+
+function draw() {
+recordHistory();
+const battle = battles[0];
+if (Math.random() < 0.5) {
+resolveBattle(battle.left, battle.right);
+} else {
+resolveBattle(battle.right, battle.left);
+}
+showNextBattle();
+}
+
+function undo() {
+if (history.length === 0) return;
+const prev = history.pop();
+currentLists = prev.currentLists.map(l => [...l]);
+pendingByes = prev.pendingByes.map(l => [...l]);
+battles = prev.battles.map(b => ({left: [...b.left], right: [...b.right]}));
+completedComparisons = prev.completed;
+document.getElementById('undo').disabled = history.length === 0;
+updateProgress();
+showNextBattle();
+}
+
+function updateProgress() {
+const percent = totalComparisons > 0 ? Math.round((completedComparisons / totalComparisons) * 100) : 100;
+const remaining = totalComparisons - completedComparisons;
+
+document.getElementById('progress').textContent = `進捗 ${percent}%`;
+document.getElementById('progressFill').style.width = `${percent}%`;
+document.getElementById('remaining').textContent = `あと ${remaining} 問`;
+}
+
+function showResult(finalRanking) {
+document.getElementById('tournament').style.display = 'none';
+const rankingList = document.getElementById('ranking');
+rankingList.innerHTML = '';
+finalRanking.forEach(title => {
+const li = document.createElement('li');
+li.textContent = title;
+rankingList.appendChild(li);
+});
+document.getElementById('result').style.display = 'block';
+}
+
+startTournament();
+</script>
+</body>
+</html>
